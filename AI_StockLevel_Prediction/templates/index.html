@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gulf Craft - Stock Level Management</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #0056b3;
+            transform: translateY(-2px);
+        }
+        
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #1e7e34;
+            transform: translateY(-2px);
+        }
+        
+        .btn-warning {
+            background: #ffc107;
+            color: #212529;
+        }
+        
+        .btn-warning:hover {
+            background: #e0a800;
+            transform: translateY(-2px);
+        }
+        
+        .section {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .section h2 {
+            color: #1e3c72;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+            border-bottom: 3px solid #e9ecef;
+            padding-bottom: 10px;
+        }
+        
+        .table-container {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+        }
+        
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #495057;
+            position: sticky;
+            top: 0;
+        }
+        
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+        
+        .edit-input {
+            width: 80px;
+            padding: 6px 8px;
+            border: 1px solid #ced4da;
+            border-radius: 4px;
+            text-align: center;
+            font-size: 14px;
+        }
+        
+        .edit-input:focus {
+            outline: none;
+            border-color: #007bff;
+            box-shadow: 0 0 0 2px rgba(0,123,255,0.25);
+        }
+        
+        .status {
+            padding: 10px 15px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .status.info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #007bff;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .method-badge {
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        
+        .method-prophet {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .method-fallback {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚢 Gulf Craft</h1>
+            <p>AI Stock Level Prediction System - Inventory Management Dashboard</p>
+        </div>
+        
+        <div class="controls">
+            <div>
+                <button class="btn btn-primary" onclick="refreshData()">🔄 Refresh Data</button>
+                <span id="lastUpdated" style="margin-left: 20px; color: #6c757d;"></span>
+            </div>
+            <button class="btn btn-success" onclick="postToAirtable()">📤 POST to Airtable</button>
+        </div>
+        
+        <div id="status"></div>
+        
+        <div class="section">
+            <h2>📊 Stock Levels & Recommendations</h2>
+            <div class="table-container">
+                <table id="stockLevelsTable">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Min Level</th>
+                            <th>Max Level</th>
+                            <th>Daily Forecast</th>
+                            <th>Monthly Consumed</th>
+                            <th>Method</th>
+                        </tr>
+                    </thead>
+                    <tbody id="stockLevelsBody">
+                        <tr>
+                            <td colspan="6" class="loading">
+                                <div class="spinner"></div>
+                                Loading stock levels...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>📈 Consumption History</h2>
+            <div class="table-container">
+                <table id="consumptionTable">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Date</th>
+                            <th>Quantity</th>
+                        </tr>
+                    </thead>
+                    <tbody id="consumptionBody">
+                        <tr>
+                            <td colspan="3" class="loading">
+                                <div class="spinner"></div>
+                                Loading consumption history...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentData = null;
+        
+        // Load data when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+        });
+        
+        async function loadData() {
+            try {
+                showStatus('Loading data from Airtable...', 'info');
+                
+                const response = await fetch('/api/data');
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error);
+                }
+                
+                currentData = data;
+                displayStockLevels(data.stock_levels);
+                displayConsumptionHistory(data.consumption_history);
+                updateLastUpdated(data.last_updated);
+                
+                showStatus('Data loaded successfully!', 'success');
+                
+            } catch (error) {
+                console.error('Error loading data:', error);
+                showStatus('Error loading data: ' + error.message, 'error');
+            }
+        }
+        
+        function displayStockLevels(stockLevels) {
+            const tbody = document.getElementById('stockLevelsBody');
+            
+            if (!stockLevels || stockLevels.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #6c757d;">No stock levels available</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = stockLevels.map(item => `
+                <tr>
+                    <td><strong>${item.SKU}</strong></td>
+                    <td>
+                        <input type="number" class="edit-input" value="${item.MinLevel}" 
+                               onchange="updateStockLevel('${item.SKU}', 'MinLevel', this.value)"
+                               min="1">
+                    </td>
+                    <td>
+                        <input type="number" class="edit-input" value="${item.MaxLevel}" 
+                               onchange="updateStockLevel('${item.SKU}', 'MaxLevel', this.value)"
+                               min="1">
+                    </td>
+                    <td>${item.DailyForecast.toFixed(2)}</td>
+                    <td><strong>${item.MonthlyConsumed}</strong></td>
+                    <td>
+                        <span class="method-badge method-${item.Method.toLowerCase()}">
+                            ${item.Method}
+                        </span>
+                    </td>
+
+                </tr>
+            `).join('');
+        }
+        
+        function displayConsumptionHistory(consumptionHistory) {
+            const tbody = document.getElementById('consumptionBody');
+            
+            if (!consumptionHistory || consumptionHistory.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="3" style="text-align: center; color: #6c757d;">No consumption history available</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = consumptionHistory.map(item => `
+                <tr>
+                    <td><strong>${item.SKU}</strong></td>
+                    <td>${item.Date}</td>
+                    <td>${item.Quantity}</td>
+                </tr>
+            `).join('');
+        }
+        
+        async function updateStockLevel(sku, field, value) {
+            try {
+                const response = await fetch('/api/update_stock_level', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        sku: sku,
+                        field: field,
+                        value: parseInt(value)
+                    })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showStatus(`${field} updated for ${sku}`, 'success');
+                } else {
+                    showStatus(`Error: ${result.error}`, 'error');
+                    // Revert the input value
+                    loadData();
+                }
+                
+            } catch (error) {
+                console.error('Error updating stock level:', error);
+                showStatus('Error updating stock level', 'error');
+                loadData();
+            }
+        }
+        
+        async function postToAirtable() {
+            if (!confirm('Are you sure you want to post the current stock levels to Airtable? This will update the database.')) {
+                return;
+            }
+            
+            try {
+                showStatus('Posting stock levels to Airtable...', 'info');
+                
+                const response = await fetch('/api/post_to_airtable', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showStatus(result.message, 'success');
+                } else {
+                    showStatus(`Error: ${result.error}`, 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error posting to Airtable:', error);
+                showStatus('Error posting to Airtable', 'error');
+            }
+        }
+        
+        async function refreshData() {
+            try {
+                showStatus('Refreshing data...', 'info');
+                
+                const response = await fetch('/api/refresh');
+                const result = await response.json();
+                
+                if (result.success) {
+                    showStatus('Data refreshed successfully!', 'success');
+                    loadData();
+                } else {
+                    showStatus(`Error: ${result.error}`, 'error');
+                }
+                
+            } catch (error) {
+                console.error('Error refreshing data:', error);
+                showStatus('Error refreshing data', 'error');
+            }
+        }
+        
+        function editRow(button) {
+            const row = button.closest('tr');
+            const inputs = row.querySelectorAll('.edit-input');
+            
+            inputs.forEach(input => {
+                input.style.borderColor = '#007bff';
+                input.style.backgroundColor = '#f8f9fa';
+            });
+            
+            button.textContent = '💾 Save';
+            button.classList.remove('btn-warning');
+            button.classList.add('btn-success');
+        }
+        
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('status');
+            statusDiv.innerHTML = `<div class="status ${type}">${message}</div>`;
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    statusDiv.innerHTML = '';
+                }, 5000);
+            }
+        }
+        
+        function updateLastUpdated(timestamp) {
+            document.getElementById('lastUpdated').textContent = `Last updated: ${timestamp}`;
+        }
+    </script>
+</body>
+</html>
